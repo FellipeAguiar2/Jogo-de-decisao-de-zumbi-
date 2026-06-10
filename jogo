@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apocalipse Zumbi: Parnamirim</title>
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #1a1a1a;
+            color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            background-image: url('https://images.unsplash.com/photo-1517441319766-3d237dc2184d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w0NTc3NTZ8MHwxfHNlYXJjaHw1fHx6b21iaWUlMjBjaXR5fGVufDB8fHx8fDE3MjA0MTYwMDJ8MA&ixlib=rb-4.0.3&q=80&w=1080'); /* Imagem de cidade pós-apocalíptica */
+            background-size: cover;
+            background-position: center;
+            filter: grayscale(30%); /* Deixa a imagem mais sombria */
+        }
+
+        .game-container {
+            background-color: rgba(0, 0, 0, 0.85);
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5); /* Sombra verde apocalíptica */
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            border: 2px solid #00ff00;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(0,255,0,0.1) 0%, rgba(0,0,0,0) 50%, rgba(0,255,0,0.1) 100%);
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        h1 {
+            font-family: 'Creepster', cursive;
+            color: #00ff00;
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        #scenario {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            color: #c0c0c0;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 255, 0, 0.2);
+        }
+
+        button:hover {
+            background-color: #45a049;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 255, 0, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 10px rgba(0, 255, 0, 0.2);
+        }
+
+        #status {
+            margin-top: 25px;
+            font-size: 1em;
+            color: #909090;
+            text-align: right;
+        }
+
+        .end-game-message {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 30px;
+            color: #ff4d4d; /* Cor vermelha para "Game Over" */
+            text-shadow: 0 0 8px #ff4d4d;
+        }
+
+        .restart-button {
+            background-color: #007bff;
+            margin-top: 20px;
+            display: none; /* Escondido inicialmente */
+        }
+
+        .restart-button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Apocalipse Zumbi: Parnamirim</h1>
+        <div id="scenario"></div>
+        <div class="options-container" id="options"></div>
+        <div id="status">Decisões tomadas: <span id="decisionCount">0</span></div>
+        <div id="endGameMessage" class="end-game-message" style="display:none;"></div>
+        <button id="restartButton" class="restart-button" onclick="startGame()">Reiniciar Jogo</button>
+    </div>
+
+    <script>
+        let decisionCount = 0;
+        let currentScenario = 'start';
+        let inventory = [];
+
+        const scenarios = {
+            start: {
+                text: "Você está pilotando sua moto pelas ruas de Parnamirim. O dia começou agitado, mas agora o trânsito está caótico, com pessoas gritando e correndo em pânico. O que fazer?",
+                options: [
+                    { text: "Tentar furar o trânsito, seguindo em frente pela Av. Abel Cabral.", next: "trafficJam" },
+                    { text: "Abandonar a moto e tentar encontrar uma rota alternativa a pé, pelos bairros adjacentes.", next: "abandonBike" }
+                ],
+                deathChance: 0
+            },
+            trafficJam: {
+                text: "Você tenta furar o trânsito, mas um carro desgovernado bate em outro, bloqueando completamente a rua. Você está preso e ouve rosnados se aproximando. Um grupo de zumbis surge no fim da rua.",
+                options: [
+                    { text: "Abandonar a moto e correr para dentro de uma loja de conveniência próxima.", next: "convenienceStore" },
+                    { text: "Tentar subir no telhado de um ônibus parado para ter uma visão melhor e planejar uma fuga.", next: "busRoof" }
+                ],
+                deathChance: 10
+            },
+            abandonBike: {
+                text: "Você abandona a moto e se esgueira pelas vielas de Nova Parnamirim. O som da confusão na avenida principal diminui, mas você percebe que a área está estranhamente silenciosa. Algo não está certo.",
+                options: [
+                    { text: "Procurar por algum abrigo seguro, talvez uma casa abandonada.", next: "abandonedHouse" },
+                    { text: "Ir em direção à BR-101, na esperança de que seja mais fácil sair da cidade por lá.", next: "br101" }
+                ],
+                deathChance: 5
+            },
+            convenienceStore: {
+                text: "Você entra na loja de conveniência, fechando rapidamente a porta. Há alguns suprimentos aqui, mas também uma pessoa aterrorizada escondida atrás do balcão.",
+                options: [
+                    { text: "Tentar conversar com a pessoa e buscar informações.", next: "talkToSurvivor" },
+                    { text: "Ignorar a pessoa e procurar por itens úteis, como comida e água.", next: "scavengeStore" }
+                ],
+                deathChance: 15
+            },
+            busRoof: {
+                text: "Você escala o ônibus com dificuldade. Do alto, vê a extensão do caos. Zumbis estão por toda parte, e uma horda grande se move em sua direção. Você avista um prédio com telhado acessível não muito longe.",
+                options: [
+                    { text: "Pular para o telhado do prédio vizinho, arriscando uma queda.", next: "jumpToBuilding" },
+                    { text: "Descer do ônibus e tentar se misturar à multidão de zumbis, fingindo ser um deles.", next: "blendInZombies" }
+                ],
+                deathChance: 20
+            },
+            abandonedHouse: {
+                text: "Você encontra uma casa que parece vazia e com a porta entreaberta. O silêncio lá dentro é ensurdecedor.",
+                options: [
+                    { text: "Entrar com cautela e vasculhar a casa por suprimentos e um lugar para se esconder.", next: "searchHouse" },
+                    { text: "Passar direto e continuar procurando por um local mais seguro.", next: "keepSearching" }
+                ],
+                deathChance: 10
+            },
+            br101: {
+                text: "Você chega à BR-101. A rodovia está bloqueada por carros abandonados e há sinais de combate recente. Um grupo de saqueadores armados aparece à distância.",
+                options: [
+                    { text: "Tentar contornar os saqueadores por uma rota alternativa na mata.", next: "forestRoute" },
+                    { text: "Tentar se aproximar dos saqueadores, esperando por ajuda ou trocas.", next: "approachScavengers" }
+                ],
+                deathChance: 25
+            },
+            talkToSurvivor: {
+                text: "A pessoa, uma mulher chamada Maria, está em choque, mas revela que há uma saída de emergência nos fundos da loja que leva a um beco.",
+                options: [
+                    { text: "Usar a saída de emergência imediatamente.", next: "emergencyExit" },
+                    { text: "Insistir em procurar por itens antes de sair.", next: "scavengeAfterTalk" }
+                ],
+                deathChance: 10
+            },
+            scavengeStore: {
+                text: "Enquanto você procura por suprimentos, um zumbi escondido no estoque pula em você. Você mal consegue se defender.",
+                options: [
+                    { text: "Lutar contra o zumbi com o que tiver em mãos.", next: "fightZombie" },
+                    { text: "Correr para a saída, deixando os suprimentos para trás.", next: "runFromStore" }
+                ],
+                deathChance: 30
+            },
+            jumpToBuilding: {
+                text: "Você salta para o prédio vizinho, aterrissando com um baque doloroso. Sua perna está ferida, mas você está seguro do lado de fora por enquanto. Há uma escada de incêndio descendo.",
+                options: [
+                    { text: "Descer a escada de incêndio, mesmo ferido.", next: "descendLadder" },
+                    { text: "Procurar por uma forma de se esconder no telhado até o perigo passar.", next: "hideOnRoof" }
+                ],
+                deathChance: 20
+            },
+            blendInZombies: {
+                text: "Você tenta imitar os zumbis, movendo-se lentamente e gemendo. Funciona por um tempo, mas um zumbi mais atento percebe a farsa e ataca. Sua tentativa falhou miseravelmente.",
+                options: [
+                    { text: "Correr desesperadamente para qualquer direção.", next: "runDesperately" },
+                    { text: "Tentar lutar com o zumbi, sabendo que é sua única chance.", next: "fightZombie" }
+                ],
+                deathChance: 40,
+                gameOver: "Os zumbis te cercaram e te devoraram. Fim de jogo."
+            },
+            searchHouse: {
+                text: "Você vasculha a casa e encontra algumas latas de comida, uma garrafa de água e uma mochila velha. Ao verificar o quarto, ouve um barulho vindo do andar de baixo.",
+                options: [
+                    { text: "Investigar o barulho, arma em punho (se tiver).", next: "investigateNoise" },
+                    { text: "Sair da casa imediatamente, levando o que encontrou.", next: "exitHouseWithLoot" }
+                ],
+                deathChance: 15
+            },
+            keepSearching: {
+                text: "Você continua andando, e a cada passo, a esperança de encontrar um lugar seguro diminui. Você encontra uma delegacia de polícia aparentemente abandonada.",
+                options: [
+                    { text: "Entrar na delegacia, procurando por armas e um lugar seguro.", next: "enterPoliceStation" },
+                    { text: "Passar reto, pois delegacias podem ser focos de infecção e perigo.", next: "avoidPoliceStation" }
+                ],
+                deathChance: 15
+            },
+            forestRoute: {
+                text: "Você se aventura pela mata atlântica ao lado da BR-101. A densa vegetação oferece cobertura, mas também esconde perigos desconhecidos. O som de passos não humanos se aproxima.",
+                options: [
+                    { text: "Subir em uma árvore alta para observar.", next: "climbTree" },
+                    { text: "Tentar se esconder em um arbusto denso.", next: "hideInBush" }
+                ],
+                deathChance: 25
+            },
+            approachScavengers: {
+                text: "Você se aproxima dos saqueadores, levantando as mãos em sinal de paz. Eles parecem agressivos e desconfiados. Um deles aponta uma arma para você.",
+                options: [
+                    { text: "Tentar negociar, oferecendo qualquer coisa que tenha.", next: "negotiate" },
+                    { text: "Tentar fugir rapidamente antes que atirem.", next: "runFromScavengers" }
+                ],
+                deathChance: 50,
+                gameOver: "Os saqueadores não tiveram piedade. Fim de jogo."
+            },
+            emergencyExit: {
+                text: "Você e Maria usam a saída de emergência e se encontram em um beco estreito. É escuro e cheio de lixo, mas não há zumbis por perto. Vocês parecem ter escapado por enquanto.",
+                options: [
+                    { text: "Procurar por um lugar seguro para se abrigar por mais tempo.", next: "findLongTermShelter" },
+                    { text: "Tentar encontrar outros sobreviventes na área.", next: "findOtherSurvivors" }
+                ],
+                deathChance: 5
+            },
+            scavengeAfterTalk: {
+                text: "Você insiste em procurar por suprimentos. Maria tenta te avisar sobre o perigo, mas é tarde demais. Um zumbi que estava no depósito da loja é atraído pelo barulho e ataca.",
+                options: [
+                    { text: "Lutar contra o zumbi para proteger Maria e a si mesmo.", next: "fightZombieMaria" },
+                    { text: "Abandonar os suprimentos e fugir pela saída de emergência sozinho.", next: "fleeAlone" }
+                ],
+                deathChance: 35
+            },
+            fightZombie: {
+                text: "Você consegue lutar contra o zumbi, usando um extintor de incêndio. É uma luta difícil, e você sai arranhado, mas vivo. Os sons da luta podem ter atraído mais.",
+                options: [
+                    { text: "Sair da loja imediatamente.", next: "exitStoreAfterFight" },
+                    { text: "Verificar se há mais zumbis por perto antes de sair.", next: "checkAroundAfterFight" }
+                ],
+                deathChance: 25
+            },
+            runFromStore: {
+                text: "Você corre para a saída. A rua está cheia de zumbis, mas você consegue se esgueirar por um beco lateral. A adrenalina está alta.",
+                options: [
+                    { text: "Continuar correndo sem olhar para trás.", next: "keepRunning" },
+                    { text: "Tentar encontrar um carro abandonado para usar como transporte.", next: "findCar" }
+                ],
+                deathChance: 20
+            },
+            descendLadder: {
+                text: "Você desce a escada de incêndio, sentindo a dor na perna. Chega ao nível da rua, que está surpreendentemente calma. Parece ser um ponto cego para a horda.",
+                options: [
+                    { text: "Procurar por um veículo que funcione.", next: "findWorkingVehicle" },
+                    { text: "Encontrar um esconderijo temporário para tratar do ferimento.", next: "findTemporaryHideout" }
+                ],
+                deathChance: 15
+            },
+            hideOnRoof: {
+                text: "Você se esconde atrás de um painel de ar condicionado no telhado. A horda passa abaixo, mas o sol começa a se pôr. Você não pode ficar aqui para sempre.",
+                options: [
+                    { text: "Esperar a noite para tentar descer e se mover no escuro.", next: "waitNight" },
+                    { text: "Arriscar descer agora, tentando encontrar uma rota segura.", next: "descendNow" }
+                ],
+                deathChance: 20
+            },
+            investigateNoise: {
+                text: "Você desce as escadas com cautela. A casa está escura. Ao chegar na sala, vê um zumbi se alimentando de um animal de estimação. Ele não te percebeu ainda.",
+                options: [
+                    { text: "Atacar o zumbi de surpresa.", next: "attackZombieHouse" },
+                    { text: "Recuar silenciosamente e sair da casa.", next: "retreatHouse" }
+                ],
+                deathChance: 30
+            },
+            exitHouseWithLoot: {
+                text: "Você sai da casa com os suprimentos. Sente-se um pouco mais preparado, mas ainda está nas ruas de Parnamirim, que se tornam mais perigosas a cada minuto.",
+                options: [
+                    { text: "Tentar chegar a um hospital para buscar suprimentos médicos e talvez outros sobreviventes.", next: "goToHospital" },
+                    { text: "Procurar por um quartel da polícia ou corpo de bombeiros, que podem estar mais seguros e com recursos.", next: "goToBarracks" }
+                ],
+                deathChance: 10
+            },
+            enterPoliceStation: {
+                text: "Você entra na delegacia. Há sinais de luta e abandono, mas também algumas portas fechadas. O armário de armas parece ter sido arrombado, mas talvez haja algo.",
+                options: [
+                    { text: "Vasculhar os escritórios em busca de informações ou itens.", next: "searchOffices" },
+                    { text: "Ir diretamente para o arsenal, mesmo que pareça vazio.", next: "checkArmory" }
+                ],
+                deathChance: 20
+            },
+            avoidPoliceStation: {
+                text: "Você decide não arriscar a delegacia. Continua sua jornada pelas ruas silenciosas. A noite está caindo rapidamente.",
+                options: [
+                    { text: "Encontrar um carro para passar a noite.", next: "findCarForNight" },
+                    { text: "Tentar achar um prédio alto para ter uma visão da cidade.", next: "findTallBuilding" }
+                ],
+                deathChance: 10
+            },
+            climbTree: {
+                text: "Você escala uma árvore. Do alto, você avista um acampamento de sobreviventes à distância, mas também vê um grupo de zumbis se movendo na sua direção.",
+                options: [
+                    { text: "Tentar chegar ao acampamento, arriscando encontrar os zumbis.", next: "approachCamp" },
+                    { text: "Descer da árvore e tentar despistar os zumbis pela mata.", next: "evadeZombies" }
+                ],
+                deathChance: 20
+            },
+            hideInBush: {
+                text: "Você se esconde em um arbusto denso. Os passos se aproximam... e passam por você. Ufa! Você está seguro por enquanto, mas perdeu a noção de onde está.",
+                options: [
+                    { text: "Continuar na mata, tentando se orientar pelo sol.", next: "orientBySun" },
+                    { text: "Tentar voltar para a BR-101, mesmo com o risco de saqueadores.", next: "backToBr101" }
+                ],
+                deathChance: 10
+            },
+            negotiate: {
+                text: "Você tenta negociar, mas os saqueadores não estão interessados. Eles pegam tudo que você tem e te deixam para trás, ferido e desarmado. Você está à mercê dos zumbis.",
+                options: [
+                    { text: "Arrastar-se para um esconderijo.", next: "dragToHideout" },
+                    { text: "Gritar por ajuda, mesmo sabendo o risco.", next: "screamForHelp" }
+                ],
+                deathChance: 70,
+                gameOver: "Os zumbis atraídos pelos seus gritos te encontraram. Fim de jogo."
+            },
+            runFromScavengers: {
+                text: "Você corre o mais rápido que pode. Os saqueadores atiram, mas erram. Você consegue se esconder em uma área residencial, mas agora eles sabem que você está por perto.",
+                options: [
+                    { text: "Continuar correndo e tentar sair da área.", next: "keepRunningAway" },
+                    { text: "Encontrar um lugar para se esconder e esperar a noite.", next: "hideAndWait" }
+                ],
+                deathChance: 40
+            },
+            findLongTermShelter: {
+                text: "Você e Maria encontram um prédio comercial com algumas salas trancadas. Com um pouco de esforço, conseguem arrombar uma sala e transformá-la em um abrigo temporário. Vocês têm água e algumas latas de comida. Por enquanto, estão seguros.",
+                options: [
+                    { text: "Ficar no abrigo e planejar os próximos passos.", next: "stayAndPlan" },
+                    { text: "Tentar entrar em contato com o mundo exterior, talvez por rádio.", next: "contactOutside" }
+                ],
+                deathChance: 0,
+                gameOver: "Parabéns! Você encontrou um abrigo seguro e tem a chance de sobreviver! Final Bom!"
+            },
+            findOtherSurvivors: {
+                text: "Vocês continuam procurando por sobreviventes. A rua está deserta até que ouvem um tiroteio vindo de um supermercado. Parece ser um confronto entre sobreviventes e zumbis.",
+                options: [
+                    { text: "Ir ajudar os sobreviventes no supermercado.", next: "helpSurvivors" },
+                    { text: "Evitar o confronto e procurar outra rota.", next: "avoidConflict" }
+                ],
+                deathChance: 25
+            },
+            // Novas opções de continuidade
+            fightZombieMaria: {
+                text: "Você luta bravamente contra o zumbi para proteger Maria. Usando uma vassoura, consegue derrubá-lo, mas o barulho atrai mais. Vocês precisam sair rápido!",
+                options: [
+                    { text: "Sair pela saída de emergência com Maria.", next: "emergencyExit" }, // Redireciona para uma cena já existente
+                    { text: "Tentar encontrar uma arma na loja antes de sair.", next: "searchWeapon" }
+                ],
+                deathChance: 30
+            },
+            fleeAlone: {
+                text: "Você foge pela saída de emergência, deixando Maria para trás. A culpa pesa, mas você está vivo. O beco está quieto.",
+                options: [
+                    { text: "Continuar sozinho, procurando um novo plano.", next: "alonePlan" },
+                    { text: "Tentar encontrar um veículo.", next: "findCar" } // Redireciona para uma cena já existente
+                ],
+                deathChance: 15
+            },
+            exitStoreAfterFight: {
+                text: "Você sai da loja, alertado. A rua parece limpa por um momento. Para onde ir agora?",
+                options: [
+                    { text: "Seguir em direção ao centro da cidade, onde pode haver mais recursos.", next: "goToCityCenter" },
+                    { text: "Ir para uma área residencial em busca de um refúgio mais tranquilo.", next: "goToResidential" }
+                ],
+                deathChance: 10
+            },
+            checkAroundAfterFight: {
+                text: "Você verifica os arredores com cuidado. Nenhum zumbi à vista. Mas o tempo que você perdeu pode ser crucial. O que fazer?",
+                options: [
+                    { text: "Sair da loja e procurar uma rota segura.", next: "exitStoreAfterFight" },
+                    { text: "Tentar encontrar um rádio ou algum meio de comunicação.", next: "findRadio" }
+                ],
+                deathChance: 15
+            },
+            keepRunning: {
+                text: "Você corre sem parar, a adrenalina te impulsiona. Chega a uma área menos movimentada, mas está exausto e desorientado.",
+                options: [
+                    { text: "Procurar um lugar para descansar, mesmo que temporário.", next: "findRest" },
+                    { text: "Continuar em movimento, a exaustão pode ser fatal.", next: "keepMoving" }
+                ],
+                deathChance: 20
+            }, 
+            findWorkingVehicle: {
+                text: "Você encontra um carro abandonado. A chave está na ignição! Milagre! Você consegue ligá-lo e agora tem um meio de transporte.",
+                options: [
+                    { text: "Dirigir para fora da cidade, rumo à segurança (final bom).", next: "driveAway" },
+                    { text: "Usar o carro para buscar outros sobreviventes ou suprimentos.", next: "searchWithCar" }
+                ],
+                deathChance: 0,
+                gameOver: "Você encontrou um veículo e escapou de Parnamirim! Final Bom!"
+            },
+            findTemporaryHideout: {
+                text: "Você se esconde em uma garagem abandonada e cuida do seu ferimento. Não é o ideal, mas é melhor do que estar exposto. Você tem algumas horas de paz.",
+                options: [
+                    { text: "Sair ao amanhecer para continuar a busca por um abrigo permanente.", next: "exitAtDawn" },
+                    { text: "Tentar usar o tempo para encontrar algo útil na garagem.", next: "searchGarage" }
+                ],
+                deathChance: 5
+            },
+            waitNight: {
+                text: "Você espera a noite cair. Sob o manto da escuridão, a cidade parece ainda mais assustadora, mas os zumbis são menos ativos. Você precisa ser rápido e silencioso.",
+                options: [
+                    { text: "Descer e tentar se mover furtivamente pelas ruas.", next: "moveSilently" },
+                    { text: "Tentar sinalizar para alguém com um objeto reflexivo.", next: "signalSomeone" }
+                ],
+                deathChance: 15
+            },
+            descendNow: {
+                text: "Você decide descer agora. A descida é perigosa, e você atrai a atenção de alguns zumbis. Uma corrida pela sua vida começa novamente.",
+                options: [
+                    { text: "Correr para o prédio mais próximo.", next: "runToNearestBuilding" },
+                    { text: "Tentar despistar os zumbis em um beco.", next: "escapeToAlley" }
+                ],
+                deathChance: 30
+            },
+            attackZombieHouse: {
+                text: "Você ataca o zumbi com um pedaço de pau que encontrou. A luta é brutal, mas você o derrota. O barulho, porém, atrai a atenção de mais zumbis do lado de fora.",
+                options: [
+                    { text: "Trancar a porta e se preparar para defender a casa.", next: "defendHouse" },
+                    { text: "Sair correndo pela porta dos fundos.", next: "escapeBackDoor" }
+                ],
+                deathChance: 35
+            },
+            retreatHouse: {
+                text: "Você recua silenciosamente e sai da casa sem ser percebido. A lição foi aprendida: cuidado redobrado. Para onde ir agora?",
+                options: [
+                    { text: "Ir em direção a um supermercado em busca de mais suprimentos.", next: "goToSupermarket" },
+                    { text: "Tentar encontrar uma área mais isolada, longe da cidade.", next: "goToIsolatedArea" }
+                ],
+                deathChance: 10
+            },
+            goToHospital: {
+                text: "Você chega a um hospital. É um lugar perigoso, com muitos zumbis, mas também a chance de encontrar remédios e talvez outros sobreviventes. Os gritos vêm de dentro.",
+                options: [
+                    { text: "Entrar com cautela, procurando por uma entrada secundária.", next: "enterHospitalCautiously" },
+                    { text: "Evitar o hospital e procurar uma farmácia menor.", next: "findPharmacy" }
+                ],
+                deathChance: 30
+            },
+            goToBarracks: {
+                text: "Você encontra um quartel do exército abandonado. Há barricadas e veículos militares parados. É um lugar que poderia ser seguro, mas também pode ter zumbis ou outros perigos.",
+                options: [
+                    { text: "Entrar no quartel, procurando por armas e abrigo.", next: "enterBarracks" },
+                    { text: "Observar de longe e procurar por sinais de vida ou perigo.", next: "observeBarracks" }
+                ],
+                deathChance: 25
+            },
+            searchOffices: {
+                text: "Você vasculha os escritórios da delegacia. Encontra alguns documentos inúteis, mas em uma gaveta, um mapa da cidade e uma pequena faca de combate. O barulho de passos se aproxima.",
+                options: [
+                    { text: "Esconder-se e esperar passar.", next: "hideInOffice" },
+                    { text: "Pegar a faca e se preparar para o confronto.", next: "prepareToFight" }
+                ],
+                deathChance: 20
+            },
+            checkArmory: {
+                text: "Você vai para o arsenal. Ele está aberto e vazio. Pelo visto, outros já estiveram aqui. Mas no chão, você encontra uma caixa de munição e um revólver com poucas balas. E então, ouve um barulho vindo de dentro do depósito.",
+                options: [
+                    { text: "Investigar o depósito, revólver em punho.", next: "investigateDepot" },
+                    { text: "Sair rapidamente da delegacia, levando o revólver.", next: "exitPoliceWithGun" }
+                ],
+                deathChance: 25
+            },
+            findCarForNight: {
+                text: "Você encontra um carro abandonado e consegue fazê-lo funcionar. É um milagre! O carro tem um tanque quase cheio. Você decide passar a noite dentro dele, relativamente seguro.",
+                options: [
+                    { text: "Dirigir para fora da cidade de manhã.", next: "driveAway" }, // Final bom
+                    { text: "Usar o carro para buscar suprimentos e depois sair.", next: "searchWithCar" }
+                ],
+                deathChance: 0,
+                gameOver: "Você encontrou um veículo e escapou de Parnamirim! Final Bom!"
+            },
+            findTallBuilding: {
+                text: "Você escala um prédio alto. A vista de Parnamirim é desoladora. O pôr do sol pinta o céu de vermelho, e a cidade abaixo está cheia de fumaça e fogo em alguns pontos. Você vê o que parece ser um farol piscando ao longe, na direção da costa.",
+                options: [
+                    { text: "Tentar chegar ao farol, pode ser um ponto de evacuação.", next: "goToLighthouse" },
+                    { text: "Ficar no prédio, esperando por resgate ou um plano melhor.", next: "stayInBuilding" }
+                ],
+                deathChance: 15
+            },
+            approachCamp: {
+                text: "Você se arrisca e corre em direção ao acampamento. Os zumbis estão atrás de você! Por sorte, os sobreviventes do acampamento são bem armados e te dão cobertura. Você é resgatado, mas por pouco. Você está seguro... por enquanto.",
+                options: [
+                    { text: "Integrar-se ao grupo e ajudar na defesa do acampamento.", next: "joinCamp" },
+                    { text: "Pedir por informações sobre como sair da cidade.", next: "askForExit" }
+                ],
+                deathChance: 5,
+                gameOver: "Você foi resgatado por um grupo de sobreviventes! Final Bom!"
+            },
+            evadeZombies: {
+                text: "Você desce da árvore e tenta despistar os zumbis. Eles são lentos, mas persistentes. Você se esconde atrás de uma casa, mas acaba em um beco sem saída.",
+                options: [
+                    { text: "Lutar contra os zumbis.", next: "fightZombieAlley" },
+                    { text: "Tentar escalar o muro do beco.", next: "climbAlleyWall" }
+                ],
+                deathChance: 35
+            },
+            dragToHideout: {
+                text: "Você se arrasta para um esconderijo imundo, sangrando. A dor é intensa, mas você precisa se manter vivo. Você vê um kit de primeiros socorros em uma mochila ali perto. ",
+                options: [
+                    { text: "Usar o kit de primeiros socorros, mesmo que doloroso.", next: "useFirstAid" },
+                    { text: "Tentar se mover para um lugar mais seguro, ignorando a dor.", next: "moveDespitePain" }
+                ],
+                deathChance: 40
+            },
+            screamForHelp: {
+                text: "Você grita por ajuda. Sua voz ecoa nas ruas abandonadas, mas apenas os zumbis respondem. Uma horda está vindo em sua direção.",
+                options: [
+                    { text: "Tentar correr desesperadamente.", next: "runDesperately" },
+                    { text: "Aceitar seu destino.", next: "acceptFate" }
+                ],
+                deathChance: 90,
+                gameOver: "Os zumbis te cercaram e te devoraram. Fim de jogo."
+            },
+            keepRunningAway: {
+                text: "Você continua correndo sem parar, exausto. Consegue despistar os saqueadores, mas se encontra em uma parte desconhecida da cidade, perto do mar. O cheiro de sal é forte.",
+                options: [
+                    { text: "Ir em direção à praia, pode haver barcos.", next: "goToBeach" },
+                    { text: "Procurar por um porto ou marina.", next: "goToPort" }
+                ],
+                deathChance: 25
+            },
+            hideAndWait: {
+                text: "Você encontra um local para se esconder e espera a noite. A escuridão te dá uma pequena vantagem, mas os saqueadores ainda podem estar por perto.",
+                options: [
+                    { text: "Tentar se mover no escuro para longe da área dos saqueadores.", next: "moveInDarkness" },
+                    { text: "Esperar o amanhecer antes de se mover novamente.", next: "waitTillDawn" }
+                ],
+                deathChance: 20
+            },
+            stayAndPlan: {
+                text: "Você e Maria passam um tempo no abrigo, planejando os próximos passos. A cada dia, a esperança de sobrevivência aumenta. Vocês conseguem fortificar o local e reunir mais suprimentos. Vocês são os novos líderes de uma pequena comunidade. Vitória!",
+                options: [],
+                deathChance: 0,
+                gameOver: "Você e Maria prosperaram e construíram uma comunidade. Final Bom! Você Venceu!"
+            },
+            searchWeapon: {
+                text: "Você rapidamente procura uma arma e encontra um facão enferrujado. Com ele em mãos, vocês estão um pouco mais seguros.",
+                options: [
+                    { text: "Sair pela saída de emergência com Maria e o facão.", next: "emergencyExit" },
+                    { text: "Verificar se há mais suprimentos na loja antes de sair.", next: "finalScavenge" }
+                ],
+                deathChance: 20
+            },
+            alonePlan: {
+                text: "Sozinho, você se sente mais vulnerável, mas também mais livre para agir. Você decide ir em direção ao Morro do Careca, esperando que a área seja menos afetada.",
+                options: [
+                    { text: "Seguir para o Morro do Careca.", next: "goToMorroDoCareca" },
+                    { text: "Tentar encontrar uma base militar próxima.", next: "findMilitaryBase" }
+                ],
+                deathChance: 20
+            },
+            goToCityCenter: {
+                text: "Você se dirige ao centro da cidade. É um lugar arriscado, com mais zumbis, mas a possibilidade de encontrar coisas importantes é maior. Você avista uma farmácia intacta.",
+                options: [
+                    { text: "Entrar na farmácia para buscar medicamentos.", next: "enterPharmacy" },
+                    { text: "Continuar procurando por um abrigo mais seguro.", next: "searchForSaferShelter" }
+                ],
+                deathChance: 25
+            },
+            goToResidential: {
+                text: "Você se move para uma área residencial. As casas parecem abandonadas, e o silêncio é perturbador. Você encontra uma casa com a porta semi-aberta.",
+                options: [
+                    { text: "Entrar na casa para descansar e procurar suprimentos.", next: "enterResidentialHouse" },
+                    { text: "Seguir em frente, desconfiado de armadilhas.", next: "passResidentialHouse" }
+                ],
+                deathChance: 15
+            },
+            findRadio: {
+                text: "Você vasculha e encontra um rádio amador na parte de trás da loja. Ele está sujo, mas pode funcionar. Você consegue captar uma transmissão fraca.",
+                options: [
+                    { text: "Tentar responder a transmissão.", next: "respondTransmission" },
+                    { text: "Apenas ouvir e tentar decifrar a mensagem.", next: "listenTransmission" }
+                ],
+                deathChance: 10
+            },
+            findRest: {
+                text: "Você encontra uma pequena lanchonete abandonada e se esconde lá dentro. A exaustão te domina, e você adormece por algumas horas. Ao acordar, o mundo parece um pouco mais sombrio.",
+                options: [
+                    { text: "Procurar por comida na lanchonete.", next: "searchLanchonete" },
+                    { text: "Sair e tentar encontrar um local mais seguro.", next: "exitLanchonete" }
+                ],
+                deathChance: 5
+            },
+            keepMoving: {
+                text: "Você força seu corpo a continuar em movimento. A exaustão é imensa, mas a paisagem muda para uma área mais rural, com menos zumbis. Há uma fazenda à vista.",
+                options: [
+                    { text: "Ir para a fazenda em busca de recursos.", next: "goToFarm" },
+                    { text: "Evitar a fazenda, que pode estar infestada.", next: "avoidFarm" }
+                ],
+                deathChance: 10
+            },
+            driveAway: {
+                text: "Você dirige para fora de Parnamirim, em busca de um lugar seguro. A estrada é perigosa, mas você está em um veículo. Você conseguiu escapar da cidade infestada! Final Bom!",
+                options: [],
+                deathChance: 0,
+                gameOver: "Você escapou de Parnamirim! Final Bom!"
+            },
+            searchWithCar: {
+                text: "Você usa o carro para vasculhar a cidade em busca de suprimentos e outros sobreviventes. É mais seguro, mas o combustível é limitado.",
+                options: [
+                    { text: "Priorizar a busca por combustível.", next: "findFuel" },
+                    { text: "Priorizar a busca por comida e água.", next: "findFoodWater" }
+                ],
+                deathChance: 5
+            },
+            exitAtDawn: {
+                text: "Você sai da garagem ao amanhecer, sentindo-se um pouco melhor. A cidade ainda está em caos, mas a luz do sol te dá um pouco de esperança. Para onde ir agora?",
+                options: [
+                    { text: "Tentar chegar à praia de Ponta Negra.", next: "goToPontaNegra" },
+                    { text: "Procurar por um posto de gasolina.", next: "findGasStation" }
+                ],
+                deathChance: 10
+            },
+            searchGarage: {
+                text: "Você vasculha a garagem e encontra algumas ferramentas úteis e uma pequena quantidade de gasolina extra. Bom trabalho!",
+                options: [
+                    { text: "Sair ao amanhecer, agora com mais recursos.", next: "exitAtDawn" },
+                    { text: "Tentar fazer um abrigo mais seguro na garagem.", next: "fortifyGarage" }
+                ],
+                deathChance: 5
+            },
+            moveSilently: {
+                text: "Você se move furtivamente pelas ruas. A escuridão é sua aliada, mas cada sombra parece esconder um perigo. Você avista um hospital abandonado.",
+                options: [
+                    { text: "Entrar no hospital para procurar suprimentos médicos.", next: "enterHospitalNight" },
+                    { text: "Evitar o hospital e continuar procurando por um local mais seguro.", next: "avoidHospitalNight" }
+                ],
+                deathChance: 20
+            },
+            signalSomeone: {
+                text: "Você tenta sinalizar com um objeto reflexivo. Em pouco tempo, atrai alguns zumbis curiosos que começam a subir no prédio. Péssima ideia!",
+                options: [
+                    { text: "Correr para o outro lado do telhado.", next: "runAcrossRoof" },
+                    { text: "Tentar lutar contra os zumbis no telhado.", next: "fightOnRoof" }
+                ],
+                deathChance: 40,
+                gameOver: "Os zumbis te alcançaram no telhado. Fim de jogo."
+            },
+            runToNearestBuilding: {
+                text: "Você corre para o prédio mais próximo e consegue entrar antes que os zumbis te alcancem. Você está ofegante, mas seguro. Por enquanto.",
+                options: [
+                    { text: "Trancar a porta e subir para o andar de cima.", next: "lockAndGoUp" },
+                    { text: "Procurar por uma saída traseira.", next: "searchBackExit" }
+                ],
+                deathChance: 15
+            },
+            escapeToAlley: {
+                text: "Você tenta despistar os zumbis em um beco. É uma manobra arriscada, e você quase é pego. Por sorte, você encontra uma saída para outra rua.",
+                options: [
+                    { text: "Continuar correndo e procurar por um veículo.", next: "findCar" }, // Redireciona
+                    { text: "Procurar por um local para se esconder e recuperar o fôlego.", next: "findRest" } // Redireciona
+                ],
+                deathChance: 25
+            },
+            defendHouse: {
+                text: "Você tranca a porta e barricada as janelas da casa. Os zumbis batem na porta, mas a barricada resiste. Você está preso, mas seguro por enquanto. Você tem alguns suprimentos e um plano para a noite.",
+                options: [],
+                deathChance: 0,
+                gameOver: "Você defendeu a casa e tem uma chance de sobreviver! Final Bom!"
+            },
+            escapeBackDoor: {
+                text: "Você foge pela porta dos fundos, sem ser visto pelos zumbis da frente. Você está de volta às ruas, com seus suprimentos, mas sem um abrigo imediato.",
+                options: [
+                    { text: "Ir para uma área comercial, procurando por mais recursos.", next: "goToCommercialArea" },
+                    { text: "Tentar encontrar uma igreja, que pode ser um ponto de refúgio.", next: "goToChurch" }
+                ],
+                deathChance: 10
+            },
+            goToSupermarket: {
+                text: "Você chega a um supermercado. As portas estão abertas, e há sinais de saque. O silêncio é inquietante. Pode haver zumbis lá dentro, ou outros sobreviventes... ou ambos.",
+                options: [
+                    { text: "Entrar com cautela, procurando por comida.", next: "enterSupermarketCautiously" },
+                    { text: "Evitar o supermercado e procurar por uma padaria menor.", next: "findBakery" }
+                ],
+                deathChance: 20
+            },
+            goToIsolatedArea: {
+                text: "Você se afasta da cidade, indo para uma área mais rural. A paz do campo é assustadora, mas o número de zumbis é menor. Você vê uma pequena cabana à distância.",
+                options: [
+                    { text: "Ir em direção à cabana.", next: "goToCabin" },
+                    { text: "Acampar ao ar livre, longe de qualquer construção.", next: "campOut" }
+                ],
+                deathChance: 15
+            },
+            enterHospitalCautiously: {
+                text: "Você entra no hospital, evitando os zumbis. O cheiro é terrível. Você encontra a farmácia e consegue alguns medicamentos e ataduras, mas os gritos se intensificam. Parece que um médico sobrevivente está tentando ajudar alguém.",
+                options: [
+                    { text: "Ir ajudar o médico.", next: "helpDoctor" },
+                    { text: "Sair do hospital com os suprimentos que encontrou.", next: "exitHospitalWithSupplies" }
+                ],
+                deathChance: 25
+            },
+            findPharmacy: {
+                text: "Você encontra uma farmácia menor, que parece intacta. As portas estão fechadas, mas não trancadas. É uma oportunidade de ouro para obter medicamentos.",
+                options: [
+                    { text: "Entrar e pegar o máximo de medicamentos possível.", next: "lootPharmacy" },
+                    { text: "Pegar apenas o essencial e sair rapidamente.", next: "quickLootPharmacy" }
+                ],
+                deathChance: 15
+            },
+            enterBarracks: {
+                text: "Você entra no quartel. Há corpos de zumbis e soldados. É um cenário de batalha. Você encontra um armário de armas com alguns fuzis e munição, mas a porta range. Você não está sozinho.",
+                options: [
+                    { text: "Pegar as armas e se preparar para o combate.", next: "armUp" },
+                    { text: "Tentar se esconder e observar quem se aproxima.", next: "hideAndObserve" }
+                ],
+                deathChance: 30
+            },
+            observeBarracks: {
+                text: "Você observa o quartel de longe. Vê um grupo de zumbis perambulando e alguns saqueadores entrando e saindo. Definitivamente não é um lugar seguro agora.",
+                options: [
+                    { text: "Continuar sua busca por um lugar seguro em outra direção.", next: "continueSearch" },
+                    { text: "Tentar encontrar um ponto mais alto para observar a cidade.", next: "findHigherGround" }
+                ],
+                deathChance: 10
+            },
+            hideInOffice: {
+                text: "Você se esconde. Os passos se aproximam, param na porta, e depois se afastam. Ufa! Você está seguro por enquanto, e com uma faca no inventário.",
+                options: [
+                    { text: "Sair silenciosamente e continuar a busca por uma saída.", next: "exitSilently" },
+                    { text: "Tentar encontrar mais itens nos outros escritórios.", next: "searchMoreOffices" }
+                ],
+                deathChance: 10
+            },
+            prepareToFight: {
+                text: "Você pega a faca e se prepara. Um zumbi entra no escritório. É uma luta corpo a corpo. Você o derrota, mas está ferido. O barulho pode ter atraído mais.",
+                options: [
+                    { text: "Sair da delegacia imediatamente.", next: "exitPoliceAfterFight" },
+                    { text: "Procurar por algum kit de primeiros socorros.", next: "findFirstAid" }
+                ],
+                deathChance: 30
+            },
+            investigateDepot: {
+                text: "Você entra no depósito com o revólver em punho. Há um zumbi preso em um armário, batendo. Você o acerta e ele cai. No chão, encontra uma pequena caixa com algumas barras de cereais.",
+                options: [
+                    { text: "Sair da delegacia com seus novos itens.", next: "exitPoliceWithLoot" },
+                    { text: "Procurar por outros sobreviventes dentro da delegacia.", next: "searchSurvivorsPolice" }
+                ],
+                deathChance: 20
+            },
+            exitPoliceWithGun: {
+                text: "Você sai rapidamente da delegacia com o revólver. Estar armado te dá uma sensação de segurança, mas você ainda está na cidade infestada. Para onde ir agora?",
+                options: [
+                    { text: "Ir em direção a um shopping center, em busca de suprimentos e abrigo.", next: "goToShopping" },
+                    { text: "Tentar chegar ao aeroporto, na esperança de um resgate.", next: "goToAirport" }
+                ],
+                deathChance: 15
+            },
+            goToLighthouse: {
+                text: "Você segue em direção ao farol, que continua piscando. A jornada é longa e perigosa, mas a esperança te impulsiona. Ao chegar, você vê um pequeno barco de pesca e algumas pessoas tentando repará-lo. Eles te veem!",
+                options: [
+                    { text: "Tentar se juntar ao grupo e ajudar nos reparos.", next: "joinBoatGroup" },
+                    { text: "Observar de longe e decidir se é seguro se aproximar.", next: "observeBoatGroup" }
+                ],
+                deathChance: 10,
+                gameOver: "Você encontrou um grupo de sobreviventes e uma forma de escapar! Final Bom!"
+            },
+            stayInBuilding: {
+                text: "Você decide ficar no prédio alto. É seguro por enquanto, mas a comida e a água estão acabando. Os dias passam, e a solidão começa a te atingir. Você não vê sinais de resgate. Seu destino é incerto.",
+                options: [
+                    { text: "Tentar descer e buscar suprimentos.", next: "descendForSupplies" },
+                    { text: "Esperar por um resgate, mesmo que as chances sejam mínimas.", next: "waitForever" }
+                ],
+                deathChance: 20
+            },
+            joinCamp: {
+                text: "Você se integra ao grupo de sobreviventes. Eles têm uma base fortificada e estão organizados. Você tem um papel na comunidade, ajudando a defender e a procurar recursos. A vida é dura, mas você tem um futuro. Vitória!",
+                options: [],
+                deathChance: 0,
+                gameOver: "Você se juntou a uma comunidade e tem uma chance de sobreviver! Final Bom! Você Venceu!"
+            },
+            askForExit: {
+                text: "Você pergunta sobre como sair da cidade. O líder do grupo te diz que a melhor chance é o porto, mas é extremamente perigoso. Eles oferecem ajuda se você quiser tentar.",
+                options: [
+                    { text: "Aceitar a ajuda do grupo e tentar chegar ao porto.", next: "goPortWithGroup" },
+                    { text: "Ficar no acampamento, é mais seguro por enquanto.", next: "stayInCamp" }
+                ],
+                deathChance: 15
+            },
+            fightZombieAlley: {
+                text: "Você luta contra os zumbis no beco. É um espaço apertado, mas você consegue derrotá-los. Você está ferido e exausto, mas livre do beco.",
+                options: [
+                    { text: "Procurar por um lugar para tratar os ferimentos.", next: "treatWounds" },
+                    { text: "Sair do beco e continuar correndo.", next: "exitAlleyRun" }
+                ],
+                deathChance: 30
+            },
+            climbAlleyWall: {
+                text: "Você tenta escalar o muro do beco. É difícil, mas você consegue. Ao pular para o outro lado, cai em um quintal abandonado. A queda te deixa dolorido, mas você está seguro dos zumbis.",
+                options: [
+                    { text: "Procurar por uma saída do quintal.", next: "exitYard" },
+                    { text: "Tentar encontrar algo útil no quintal.", next: "searchYard" }
+                ],
+                deathChance: 20
+            },
+            useFirstAid: {
+                text: "Você usa o kit de primeiros socorros. A dor diminui um pouco, e o sangramento para. Você se sente um pouco melhor, mas ainda está vulnerável.",
+                options: [
+                    { text: "Tentar encontrar um lugar mais seguro para se recuperar totalmente.", next: "findSaferRecovery" },
+                    { text: "Procurar por uma arma para se defender.", next: "findWeaponInjured" }
+                ],
+                deathChance: 10
+            },
+            moveDespitePain: {
+                text: "Você se força a mover, ignorando a dor. A cada passo, a fraqueza aumenta. Você avista um carro abandonado, mas não tem certeza se conseguirá alcançá-lo.",
+                options: [
+                    { text: "Tentar chegar ao carro.", next: "reachCarInjured" },
+                    { text: "Desistir e procurar um lugar para se deitar.", next: "giveUp" }
+                ],
+                deathChance: 50,
+                gameOver: "Sua fraqueza te dominou. Os zumbis te encontraram. Fim de jogo."
+            },
+            goToBeach: {
+                text: "Você chega à praia de Ponta Negra. O mar é imenso e dá uma sensação de esperança. Há alguns barcos de pesca abandonados na areia.",
+                options: [
+                    { text: "Tentar encontrar um barco que funcione.", next: "findBoatBeach" },
+                    { text: "Procurar por alguma casa de veraneio por suprimentos.", next: "searchBeachHouse" }
+                ],
+                deathChance: 15
+            },
+            goToPort: {
+                text: "Você chega ao porto de Natal. É um lugar grande e caótico, com muitos navios e contêineres. Há zumbis por toda parte, mas também a chance de encontrar um navio que possa te levar para longe.",
+                options: [
+                    { text: "Entrar no porto e procurar por um navio.", next: "enterPort" },
+                    { text: "Procurar por um posto de capitania para informações.", next: "searchPortAuthority" }
+                ],
+                deathChance: 30
+            },
+            moveInDarkness: {
+                text: "Você se move silenciosamente na escuridão. É assustador, mas você consegue se afastar da área dos saqueadores. Você encontra um supermercado.",
+                options: [
+                    { text: "Entrar no supermercado para buscar suprimentos.", next: "enterSupermarket" },
+                    { text: "Continuar em frente, evitando áreas urbanas.", next: "avoidUrbanArea" }
+                ],
+                deathChance: 15
+            },
+            waitTillDawn: {
+                text: "Você espera o amanhecer. O nascer do sol traz uma sensação de alívio, mas você ainda está em uma área perigosa. Você ouve barulhos de longe.",
+                options: [
+                    { text: "Sair e investigar os barulhos.", next: "investigateNoises" },
+                    { text: "Mover-se para uma área mais isolada.", next: "moveToIsolated" }
+                ],
+                deathChance: 10
+            },
+            // Final dos caminhos - Resultados e Finais
+            // ... (Continue adicionando mais cenários e interligando-os)
+            finalScavenge: {
+                text: "Você e Maria pegam o máximo de itens que conseguem e fogem pela saída de emergência. A rua está um pouco mais calma agora. Vocês têm suprimentos, mas ainda precisam de um abrigo seguro.",
+                options: [
+                    { text: "Procurar um abrigo mais permanente.", next: "findLongTermShelter" },
+                    { text: "Tentar encontrar outros sobreviventes.", next: "findOtherSurvivors" }
+                ],
+                deathChance: 10
+            },
+            goToMorroDoCareca: {
+                text: "Você chega ao Morro do Careca. A vista é espetacular, mas o lugar é exposto. Não há muitos zumbis, mas você se sente vulnerável. Você avista um bunker militar subterrâneo nas proximidades.",
+                options: [
+                    { text: "Investigar o bunker, pode haver suprimentos ou abrigo.", next: "investigateBunker" },
+                    { text: "Ficar na parte alta do morro, esperando por resgate.", next: "waitOnMorro" }
+                ],
+                deathChance: 15
+            },
+            findMilitaryBase: {
+                text: "Você encontra uma base militar. Está abandonada, mas as cercas ainda estão intactas. É um lugar que poderia ser seguro, mas o silêncio é estranho.",
+                options: [
+                    { text: "Entrar na base, procurando por armas e veículos.", next: "enterMilitaryBase" },
+                    { text: "Observar a base de longe por um tempo.", next: "observeMilitaryBase" }
+                ],
+                deathChance: 25
+            },
+            enterPharmacy: {
+                text: "Você entra na farmácia. É um tesouro de suprimentos médicos! Você pega analgésicos, antibióticos e ataduras. Mas o alarme da loja toca, atraindo a atenção.",
+                options: [
+                    { text: "Pegar o que puder e sair correndo.", next: "runFromPharmacy" },
+                    { text: "Tentar desligar o alarme antes de sair.", next: "disableAlarm" }
+                ],
+                deathChance: 20
+            },
+            searchForSaferShelter: {
+                text: "Você continua sua busca por um abrigo. Parnamirim está deserta. Você encontra um shopping center que parece intacto, com as portas fechadas.",
+                options: [
+                    { text: "Tentar entrar no shopping, pode ser um lugar seguro e com muitos recursos.", next: "enterShopping" },
+                    { text: "Evitar o shopping, que pode estar infestado ou ser uma armadilha.", next: "avoidShopping" }
+                ],
+                deathChance: 20
+            },
+            enterResidentialHouse: {
+                text: "Você entra na casa. Parece limpa, sem zumbis. Encontra alguma comida enlatada e uma lanterna. No andar de cima, ouve um barulho. ",
+                options: [
+                    { text: "Investigar o barulho no andar de cima.", next: "investigateUpstairs" },
+                    { text: "Ficar no térreo e se preparar para se defender.", next: "stayDownstairs" }
+                ],
+                deathChance: 10
+            },
+            passResidentialHouse: {
+                text: "Você desconfia da casa e passa reto. Sua cautela é recompensada, pois um zumbi surge da janela da casa que você acabou de evitar! Você continua sua busca.",
+                options: [
+                    { text: "Procurar por um lugar mais aberto, como um parque.", next: "goToPark" },
+                    { text: "Tentar chegar a uma área industrial, onde pode haver armazéns.", next: "goToIndustrialArea" }
+                ],
+                deathChance: 5
+            },
+            respondTransmission: {
+                text: "Você tenta responder a transmissão, mas o sinal é fraco e a estática impede que você se comunique. Frustrado, você desliga o rádio. Era um sinal de esperança ou apenas uma armadilha?",
+                options: [
+                    { text: "Tentar encontrar uma antena melhor.", next: "findAntenna" },
+                    { text: "Abandonar a ideia do rádio e buscar uma rota de fuga.", next: "seekEscapeRoute" }
+                ],
+                deathChance: 10
+            },
+            listenTransmission: {
+                text: "Você ouve atentamente. A transmissão é apenas ruído, mas depois de um tempo, você capta algumas palavras: '...sul... porto... evacuação...'. É uma pista! Mas onde?",
+                options: [
+                    { text: "Ir em direção ao porto de Natal.", next: "goToPort" }, // Redireciona
+                    { text: "Tentar encontrar um mapa da cidade para localizar o porto.", next: "findCityMap" }
+                ],
+                deathChance: 15
+            },
+            searchLanchonete: {
+                text: "Você vasculha a lanchonete e encontra alguns salgados velhos e uma garrafa de refrigerante. Não é um banquete, mas é algo.",
+                options: [
+                    { text: "Sair da lanchonete, um pouco mais saciado.", next: "exitLanchonete" },
+                    { text: "Tentar encontrar um lugar para se proteger por mais tempo.", next: "findMorePermanentShelter" }
+                ],
+                deathChance: 5
+            },
+            exitLanchonete: {
+                text: "Você sai da lanchonete. O sol já está alto, e a cidade parece mais perigosa à luz do dia. Você ouve gritos de longe. Para onde ir?",
+                options: [
+                    { text: "Correr para longe dos gritos.", next: "runAwayFromScreams" },
+                    { text: "Investigar a origem dos gritos (pode ser outros sobreviventes).", next: "investigateScreams" }
+                ],
+                deathChance: 10
+            },
+            goToFarm: {
+                text: "Você chega à fazenda. Parece abandonada, mas há sinais de vida recente: um cavalo amarrado e uma horta. No celeiro, você ouve um barulho.",
+                options: [
+                    { text: "Investigar o celeiro.", next: "investigateBarn" },
+                    { text: "Procurar por comida na horta primeiro.", next: "searchGarden" }
+                ],
+                deathChance: 10
+            },
+            avoidFarm: {
+                text: "Você desconfia da fazenda e continua seu caminho. A área rural é mais tranquila, mas também mais deserta. Você se sente isolado. O que fazer?",
+                options: [
+                    { text: "Construir um acampamento temporário na mata.", next: "buildCamp" },
+                    { text: "Continuar caminhando até encontrar um vilarejo.", next: "walkToVillage" }
+                ],
+                deathChance: 5
+            },
+            findFuel: {
+                text: "Você consegue encontrar um posto de gasolina abandonado com um pouco de combustível. Não é muito, mas o suficiente para seguir em frente. Para onde ir?",
+                options: [
+                    { text: "Dirigir para fora da cidade. (Final bom)", next: "driveAway" },
+                    { text: "Continuar a busca por mais suprimentos.", next: "searchMoreSuppliesCar" }
+                ],
+                deathChance: 0,
+                gameOver: "Você conseguiu combustível e escapou de Parnamirim! Final Bom!"
+            },
+            findFoodWater: {
+                text: "Você consegue encontrar um supermercado que ainda tem alguns enlatados e água. O carro facilita o transporte. Você tem suprimentos, mas o combustível é uma preocupação.",
+                options: [
+                    { text: "Dirigir para fora da cidade com os suprimentos.", next: "driveAwayWithSupplies" }, // Final bom
+                    { text: "Priorizar a busca por mais combustível agora.", next: "findFuel" }
+                ],
+                deathChance: 0,
+                gameOver: "Você tem suprimentos e uma chance de escapar! Final Bom!"
+            },
+            goToPontaNegra: {
+                text: "Você chega à famosa praia de Ponta Negra. É um cenário desolador, com escombros e alguns zumbis vagando pela areia. Mas a vastidão do oceano te dá esperança.",
+                options: [
+                    { text: "Procurar por barcos de pesca ou iates.", next: "searchBoatsPontaNegra" },
+                    { text: "Tentar encontrar alguma casa de veraneio intacta.", next: "searchBeachHouse" }
+                ],
+                deathChance: 15
+            },
+            findGasStation: {
+                text: "Você encontra um posto de gasolina. Ele foi saqueado, mas há um pequeno gerador e alguns galões de gasolina no fundo. Com sorte, pode funcionar!",
+                options: [
+                    { text: "Tentar ligar o gerador para reabastecer.", next: "startGenerator" },
+                    { text: "Pegar os galões de gasolina e continuar a pé.", next: "takeGasolineWalk" }
+                ],
+                deathChance: 10
+            },
+            enterHospitalNight: {
+                text: "Você entra no hospital, usando a escuridão como cobertura. O lugar é um labirinto de corredores escuros e sons estranhos. Você encontra a ala de emergência, com alguns kits médicos espalhados.",
+                options: [
+                    { text: "Pegar os kits médicos e sair o mais rápido possível.", next: "takeMedicalKits" },
+                    { text: "Procurar por um mapa do hospital ou alguma arma.", next: "searchHospitalMap" }
+                ],
+                deathChance: 30
+            },
+            avoidHospitalNight: {
+                text: "Você evita o hospital, preferindo não arriscar. Continua sua jornada na escuridão. O silêncio é pesado. Você avista luzes à distância.",
+                options: [
+                    { text: "Ir em direção às luzes, pode ser um acampamento de sobreviventes.", next: "goToLights" },
+                    { text: "Manter distância e continuar se movendo furtivamente.", next: "keepMovingAwayLights" }
+                ],
+                deathChance: 10
+            },
+            runAcrossRoof: {
+                text: "Você corre pelo telhado, desesperado. Os zumbis são lentos, mas persistentes. Você tropeça e cai em um andar abaixo, para dentro de um apartamento. É um pouso doloroso, mas você está seguro dos zumbis do telhado. Por enquanto.",
+                options: [
+                    { text: "Trancar a porta e procurar por uma saída alternativa.", next: "secureApartment" },
+                    { text: "Procurar por suprimentos no apartamento.", next: "scavengeApartment" }
+                ],
+                deathChance: 25
+            },
+            fightOnRoof: {
+                text: "Você decide lutar contra os zumbis no telhado. É uma luta desvantajosa, e logo você está cercado. Não há para onde correr. Seu fim é certo.",
+                options: [],
+                deathChance: 90,
+                gameOver: "Os zumbis te dominaram no telhado. Fim de jogo."
+            },
+            lockAndGoUp: {
+                text: "Você tranca a porta e sobe para o andar de cima. O prédio parece deserto. Você encontra um apartamento com a porta destrancada. É um bom lugar para se esconder.",
+                options: [
+                    { text: "Fortificar o apartamento e esperar o amanhecer.", next: "fortifyApartment" },
+                    { text: "Procurar por suprimentos dentro do apartamento.", next: "searchApartmentSafe" }
+                ],
+                deathChance: 5
+            },
+            searchBackExit: {
+                text: "Você procura por uma saída traseira e encontra uma porta que leva a um beco. Está livre dos zumbis na rua principal. Mas o beco parece escuro e perigoso.",
+                options: [
+                    { text: "Entrar no beco e tentar se mover furtivamente.", next: "enterDarkAlley" },
+                    { text: "Voltar para a rua principal e procurar por outro caminho.", next: "backToMainStreet" }
+                ],
+                deathChance: 15
+            },
+            // Finais adicionais para cenários existentes, se necessário
+            // Exemplo:
+            joinBoatGroup: {
+                text: "Você se junta ao grupo do barco. Eles são pescadores locais e estão tentando escapar para alto mar. Eles te aceitam e juntos vocês conseguem fazer o barco funcionar. Vocês partem, deixando Parnamirim para trás. O futuro é incerto, mas há esperança.",
+                options: [],
+                deathChance: 0,
+                gameOver: "Você escapou por mar! Final Bom!"
+            },
+            observeBoatGroup: {
+                text: "Você observa o grupo. Eles parecem desesperados, mas determinados. De repente, uma horda de zumbis surge da mata e os ataca. Você presencia a tragédia de longe, impotente.",
+                options: [
+                    { text: "Correr para longe do farol, para qualquer direção.", next: "runFromLighthouse" },
+                    { text: "Tentar ajudar, mesmo sabendo que é suicídio.", next: "suicideMission" }
+                ],
+                deathChance: 80,
+                gameOver: "Você presenciou a queda de outros sobreviventes e foi pego pelos zumbis. Fim de jogo."
+            }
+            // Adicione mais cenários e finais conforme a complexidade desejada
+        };
+
+        function startGame() {
+            decisionCount = 0;
+            currentScenario = 'start';
+            inventory = [];
+            updateGame();
+            document.getElementById('endGameMessage').style.display = 'none';
+            document.getElementById('restartButton').style.display = 'none';
+        }
+
+        function updateGame() {
+            const scenario = scenarios[currentScenario];
+            document.getElementById('scenario').innerText = scenario.text;
+            document.getElementById('decisionCount').innerText = decisionCount;
+
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+
+            scenario.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerText = `Opção ${index + 1}: ${option.text}`;
+                button.onclick = () => makeDecision(option.next, scenario.deathChance);
+                optionsContainer.appendChild(button);
+            });
+
+            if (scenario.options.length === 0) {
+                endGame(scenario.gameOver || "Parabéns! Você alcançou um final. Mas o apocalipse continua...");
+            }
+        }
+
+        function makeDecision(nextScenarioKey, currentDeathChance) {
+            decisionCount++;
+            document.getElementById('decisionCount').innerText = decisionCount;
+
+            let finalDeathChance = currentDeathChance;
+
+            // A cada 4 decisões, aumenta a chance de morte
+            if (decisionCount > 0 && decisionCount % 4 === 0) {
+                finalDeathChance += 10; // Aumenta em 10% a cada 4 decisões
+                if (finalDeathChance > 100) finalDeathChance = 100;
+            }
+
+            const randomNumber = Math.random() * 100; // Número entre 0 e 100
+
+            if (randomNumber < finalDeathChance) {
+                endGame("Você foi pego pelos zumbis ou sucumbiu aos perigos do apocalipse! Game Over.");
+            } else {
+                currentScenario = nextScenarioKey;
+                updateGame();
+            }
+        }
+
+        function endGame(message) {
+            document.getElementById('scenario').innerText = '';
+            document.getElementById('options').innerHTML = '';
+            const endGameMessage = document.getElementById('endGameMessage');
+            endGameMessage.innerText = message;
+            endGameMessage.style.display = 'block';
+            document.getElementById('restartButton').style.display = 'block';
+        }
+
+        // Inicia o jogo quando a página carrega
+        window.onload = startGame;
+    </script>
+</body>
+</html>
+<a href=""></a>
